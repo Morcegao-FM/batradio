@@ -117,10 +117,31 @@ func main() {
 		}
 	}()
 
+	var srvServico *http.Server
+	if cfg.ServicoChave != "" {
+		srvServico = &http.Server{
+			Addr:              ":" + cfg.ServicoPort,
+			Handler:           middleware.Recoverer(server.RotasServico()),
+			ReadHeaderTimeout: 10 * time.Second,
+		}
+		go func() {
+			log.Printf("porta de serviço ouvindo em :%s", cfg.ServicoPort)
+			// Sem Fatalf: a integração com o site não pode derrubar o painel.
+			if err := srvServico.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("porta de serviço: %v", err)
+			}
+		}()
+	} else {
+		log.Println("SERVICO_CHAVE não configurada — a porta de serviço fica fechada")
+	}
+
 	<-ctx.Done()
 	log.Println("encerrando...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	if srvServico != nil {
+		srvServico.Shutdown(shutdownCtx)
+	}
 	srv.Shutdown(shutdownCtx)
 }
 

@@ -27,6 +27,13 @@ type Config struct {
 	// Vazios deixam o enriquecimento desligado — o painel funciona sem ele.
 	CatalogoURL   string
 	CatalogoChave string
+
+	// Porta interna que o website chama. Sem chave ela nem abre.
+	ServicoPort  string
+	ServicoChave string
+
+	// Pastas de música liberadas para troca além das conhecidas pelo código.
+	PastasMusica []string
 }
 
 func Load(getenv func(string) string) (*Config, error) {
@@ -41,10 +48,32 @@ func Load(getenv func(string) string) (*Config, error) {
 		StreamURL:          getenv("STREAM_URL"),
 		CatalogoURL:        strings.TrimRight(getenv("CATALOGO_URL"), "/"),
 		CatalogoChave:      getenv("CATALOGO_CHAVE"),
+		ServicoPort:        getenv("SERVICO_PORT"),
+		ServicoChave:       getenv("SERVICO_CHAVE"),
 		DevMode:            strings.EqualFold(getenv("DEV_MODE"), "true"),
 	}
 	if c.Port == "" {
 		c.Port = "8080"
+	}
+	if c.ServicoPort == "" {
+		c.ServicoPort = "8081"
+	}
+	if c.ServicoChave != "" {
+		if len(c.ServicoChave) < 32 {
+			return nil, fmt.Errorf("SERVICO_CHAVE deve ter pelo menos 32 caracteres")
+		}
+		if c.ServicoChave == c.CatalogoChave {
+			return nil, fmt.Errorf("SERVICO_CHAVE deve ser diferente de CATALOGO_CHAVE")
+		}
+		if c.ServicoPort == c.Port {
+			return nil, fmt.Errorf("SERVICO_PORT deve ser diferente de PORT: a porta pública vai para a internet")
+		}
+	}
+	// "|" e não vírgula: há pasta com vírgula no nome ("01- 70, 80, 90 E 2000").
+	for _, p := range strings.Split(getenv("PASTAS_MUSICA"), "|") {
+		if p = strings.TrimSpace(p); p != "" {
+			c.PastasMusica = append(c.PastasMusica, p)
+		}
 	}
 	if c.NodeBackendURL == "" {
 		return nil, fmt.Errorf("NODE_BACKEND_URL é obrigatório")

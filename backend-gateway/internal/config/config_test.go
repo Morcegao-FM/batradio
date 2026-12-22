@@ -155,3 +155,46 @@ func TestCatalogoEhOpcional(t *testing.T) {
 		t.Error("sem env, o catálogo tem de vir desligado")
 	}
 }
+
+func TestServicoDesligadoSemChave(t *testing.T) {
+	c, err := Load(fakeEnv(validEnv()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ServicoChave != "" || c.ServicoPort != "8081" {
+		t.Errorf("got chave=%q porta=%q", c.ServicoChave, c.ServicoPort)
+	}
+}
+
+func TestServicoValidaChaveEPorta(t *testing.T) {
+	boa := strings.Repeat("x", 32)
+	casos := map[string]map[string]string{
+		"chave curta":             {"SERVICO_CHAVE": "curta"},
+		"mesma chave do catálogo": {"SERVICO_CHAVE": boa, "CATALOGO_CHAVE": boa},
+		// Mesma porta publicaria as rotas de serviço na internet.
+		"mesma porta do painel": {"SERVICO_CHAVE": boa, "SERVICO_PORT": "8080"},
+	}
+	for nome, extra := range casos {
+		env := validEnv()
+		for k, v := range extra {
+			env[k] = v
+		}
+		if _, err := Load(fakeEnv(env)); err == nil {
+			t.Errorf("%s: esperava erro", nome)
+		} else if strings.Contains(err.Error(), boa) {
+			t.Errorf("%s: erro vaza a chave", nome)
+		}
+	}
+}
+
+func TestPastasMusicaSeparadasPorBarraVertical(t *testing.T) {
+	env := validEnv()
+	env["PASTAS_MUSICA"] = "01- 70, 80, 90 | Nova Pasta |"
+	c, err := Load(fakeEnv(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.PastasMusica) != 2 || c.PastasMusica[0] != "01- 70, 80, 90" || c.PastasMusica[1] != "Nova Pasta" {
+		t.Errorf("got %q", c.PastasMusica)
+	}
+}

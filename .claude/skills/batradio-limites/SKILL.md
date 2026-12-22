@@ -45,6 +45,13 @@ O BatRadio controla o que está no ar. Quem entra nele muda a transmissão.
   `internal/httpapi/superficie_test.go`, e `TestNenhumaRotaNovaSemSessao`
   percorre o router do chi e falha se alguém acrescentar rota desprotegida.
   **Se esse teste ficar vermelho, proteja a rota — não relaxe a allowlist.**
+- **A porta de serviço (8081) é a única superfície sem sessão Google**, e só
+  existe com `SERVICO_CHAVE`. Quem chama é a API do website, pela rede
+  `telogreug`, com header `X-Servico-Key`. Ela é um servidor HTTP separado
+  (`RotasServico`) porque o Traefik encaminha o domínio inteiro para a 8080: rota
+  `/servico/*` registrada em `Routes` estaria na internet. Nunca publique a 8081
+  em `ports` nem em label do Traefik. `TestNenhumaRotaDeServicoSemChave` e
+  `TestServicoNaoExisteNaPortaPublica` guardam isso.
 - `/healthz` é público e deliberadamente vazio (`{"status":"ok"}`). Não
   acrescente versão, host do Node nem contagem de acervo nele; há teste que
   barra isso.
@@ -82,6 +89,13 @@ corrigidos à mão na Batcaverna.
 - Só a faixa atual, a próxima e a página visível da fila são enriquecidas. Não
   enriqueça `/api/library`: são dezenas de milhares de faixas e quase nenhuma
   tem linha no catálogo.
+
+## O que um padrinho pode trocar
+
+`internal/grade` decide, e **na dúvida trava**: pasta que ninguém conhece não é
+trocável. Programa vai de `... - ABERTURA.mp3` a `... - FECHA.mp3`, pareado por
+posição. Mudou regra ou nome de pasta? Rode contra playlists reais, que não vão
+para o git: `go run ./hack/conferir-playlist arquivo.m3u`.
 
 ## Confusão que já custou tempo
 
