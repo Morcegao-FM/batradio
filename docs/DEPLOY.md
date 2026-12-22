@@ -64,6 +64,20 @@ A mesma string nos dois lados:
 Gerar com `openssl rand -hex 32`. Menos de 32 caracteres e a API recusa
 autenticar — de propósito.
 
+### Porta de serviço (grade de trocas do padrinho)
+
+Caminho contrário do catálogo: aqui é o website que chama o gateway, na 8081 e só
+pela rede `telogreug`. Uma chave nova, diferente da do catálogo, com o mesmo valor
+nos dois lados:
+
+- BatRadio: `SERVICO_CHAVE` no `.env` de `~/apps/batradio-web`.
+- Website: `TROCA_GATEWAY_CHAVE` no `.env` de `~/apps/morcegao-fm-main`, junto com
+  `TROCA_GATEWAY_URL=http://batradio-web-gateway-1:8081`.
+
+O `.env` do website também tem uma `SERVICO_CHAVE`: é a do catálogo, outra chave.
+Sem `SERVICO_CHAVE` no gateway a porta não abre, e o painel segue normal. Chave com
+menos de 32 caracteres, ou igual a `CATALOGO_CHAVE`, impede o gateway de subir.
+
 ## Primeira subida (manual, com o Renato avisado)
 
 ```bash
