@@ -20,6 +20,8 @@ type nodeVivo struct {
 	naDelete func(n *nodeVivo) bool
 	mudo     bool // toda leitura falha
 	escritas []string
+	tocando  string
+	repeat   string
 }
 
 func (n *nodeVivo) numerar() {
@@ -52,7 +54,7 @@ func (n *nodeVivo) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	falhar := false
 	switch r.URL.Path {
 	case "/status":
-		w.Write([]byte(`{"state":"play","song":"0","elapsed":"0","repeat":"1","random":"0"}`))
+		fmt.Fprintf(w, `{"state":"play","song":%q,"elapsed":"0","repeat":%q,"random":"0"}`, n.tocando, n.repeat)
 		return
 	case "/addtoplaylist":
 		var fs []string
@@ -92,7 +94,7 @@ func cenarioDeTroca(t *testing.T) (*nodeVivo, *Server) {
 	esperaReleitura = time.Millisecond
 	t.Cleanup(func() { esperaReleitura = antes })
 
-	n := &nodeVivo{proximo: 100}
+	n := &nodeVivo{proximo: 100, tocando: "0", repeat: "1"}
 	for i := 0; i < 20; i++ {
 		n.fila = append(n.fila, map[string]string{
 			"file": fmt.Sprintf("rock/m%d.mp3", i), "Artist": fmt.Sprintf("Banda %d", i),

@@ -27,6 +27,8 @@ func (s *Server) RotasServico() http.Handler {
 		sv.Get("/trocas/acervo", s.handleAcervoDeTrocas)
 		sv.Post("/trocas", s.handleTrocar)
 		sv.Post("/trocas/conferir", s.handleConferirTroca)
+		sv.Post("/trocas/acompanhar", s.handleAcompanharTrocas)
+		sv.Post("/trocas/desfazer", s.handleDesfazerTroca)
 	})
 	return r
 }

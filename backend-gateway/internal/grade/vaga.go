@@ -73,6 +73,8 @@ func Achar(fila []model.Song, id int, arquivo string) int {
 
 func (p *Painel) Quando(i int) time.Time { return p.grade[i].NextPresentation }
 
+func (p *Painel) NoAr(i int) bool { return i == p.atual }
+
 // JaPassou vale para a que está no ar e, sem repeat, para as anteriores.
 func (p *Painel) JaPassou(i int) bool {
 	return i == p.atual || p.Quando(i).Before(p.Quando(p.atual))

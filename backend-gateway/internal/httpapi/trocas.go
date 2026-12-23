@@ -242,6 +242,12 @@ func (s *Server) trocar(ctx context.Context, p pedidoTroca) resultadoTroca {
 
 	res := resultadoTroca{PrevistaPara: &quando, Saiu: curta(fila[i]), Entrou: curta(*nova)}
 
+	return s.substituir(ctx, p, fila, i, res)
+}
+
+// substituir põe p.Nova no lugar de fila[i] (que é p.ID e p.Arquivo) e relê a
+// fila a cada passo: só ela diz o que aconteceu.
+func (s *Server) substituir(ctx context.Context, p pedidoTroca, fila []model.Song, i int, res resultadoTroca) resultadoTroca {
 	// Inserir antes de apagar: o pior caso é uma música a mais, não um buraco.
 	depois, err := s.node.Add(ctx, []string{p.Nova}, fila[i].Pos+1)
 	if err != nil {
