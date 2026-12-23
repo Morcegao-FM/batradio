@@ -62,37 +62,17 @@ func Montar(fila []model.Song, st model.Status, pastas Pastas, agora, de, ate ti
 		PastasDesconhecidas: []PastaDesconhecida{},
 	}
 
-	atual := -1
-	for i, s := range fila {
-		if s.Pos == st.Song {
-			atual = i
-			break
-		}
-	}
-
-	// Sem estes três a hora prevista é ficção, e a janela depende dela.
-	indisponivel := ""
-	switch {
-	case len(fila) == 0:
-		indisponivel = "fila_vazia"
-	case st.State != "play":
-		indisponivel = "radio_parada"
-	case st.Random:
-		indisponivel = "ordem_aleatoria"
-	case atual < 0:
-		indisponivel = "fila_vazia"
-	}
+	p, indisponivel := Preparar(fila, st, pastas, agora)
 	if indisponivel != "" {
 		g.MotivoIndisponivel = &indisponivel
 		return g
 	}
 
 	g.Disponivel = true
-	analise := Analisar(fila, pastas)
+	analise, grade, atual := p.analise, p.grade, p.atual
 	if analise.PastasDesconhecidas != nil {
 		g.PastasDesconhecidas = analise.PastasDesconhecidas
 	}
-	grade := schedule.ComputeTimes(fila, st, agora)
 
 	for n := range analise.Programas {
 		if item, ok := blocoDoPrograma(analise, n, grade); ok && item.Inicio.Before(ate) && item.Fim.After(de) {
@@ -112,13 +92,7 @@ func Montar(fila []model.Song, st model.Status, pastas Pastas, agora, de, ate ti
 			continue
 		}
 
-		motivo := f.Motivo
-		if i == atual {
-			motivo = MotivoNoAr
-		} else if motivo == "" && (i == atual+1 || quando.Sub(agora) < Antecedencia) {
-			motivo = MotivoEmCimaDaHora
-		}
-
+		motivo := p.Motivo(i)
 		item := Item{
 			Tipo: "musica", ID: s.ID, Arquivo: s.File, Artista: s.Artist, Titulo: s.Title,
 			DuracaoSeg: s.Time, PrevistaPara: &quando, Trocavel: motivo == "",

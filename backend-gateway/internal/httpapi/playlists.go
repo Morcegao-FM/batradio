@@ -57,6 +57,8 @@ func (s *Server) handleLoadPlaylist(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength > 0 && !decodeBody(w, r, &body) {
 		return
 	}
+	s.escrita.Lock()
+	defer s.escrita.Unlock()
 	songs, err := s.node.LoadPlaylist(r.Context(), name)
 	if err != nil {
 		writeNodeErr(w, err)

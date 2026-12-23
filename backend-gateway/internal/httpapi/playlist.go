@@ -117,6 +117,8 @@ func (s *Server) handleAdd(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "bad_request", "position deve ser >= 0")
 		return
 	}
+	s.escrita.Lock()
+	defer s.escrita.Unlock()
 	songs, err := s.node.Add(r.Context(), body.Files, body.Position)
 	if err != nil {
 		writeNodeErr(w, err)
@@ -148,6 +150,8 @@ func (s *Server) handleAddMany(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "bad_request", "intervalHours deve estar entre 1 e 24")
 		return
 	}
+	s.escrita.Lock()
+	defer s.escrita.Unlock()
 	queue, err := s.currentQueue(r.Context())
 	if err != nil {
 		writeNodeErr(w, err)
@@ -193,6 +197,8 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "bad_request", "posições devem ser >= 0")
 		return
 	}
+	s.escrita.Lock()
+	defer s.escrita.Unlock()
 	songs, err := s.node.Move(r.Context(), body.From, body.To)
 	if err != nil {
 		writeNodeErr(w, err)
@@ -216,6 +222,8 @@ func (s *Server) handleRemove(w http.ResponseWriter, r *http.Request) {
 	// Remove da maior posição para a menor, uma por chamada: o endpoint /delete
 	// do Node dispara os comandos de forma assíncrona, então mandar o lote todo
 	// numa chamada não garante ordem.
+	s.escrita.Lock()
+	defer s.escrita.Unlock()
 	positions := append([]int(nil), body.Positions...)
 	sort.Sort(sort.Reverse(sort.IntSlice(positions)))
 	for _, pos := range positions {
