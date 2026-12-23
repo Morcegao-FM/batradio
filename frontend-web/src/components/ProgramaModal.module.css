@@ -1,0 +1,62 @@
+.arquivos {
+  border: var(--border-width) solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.arquivos legend {
+  font-size: var(--text-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-strong);
+  padding: 0 var(--space-2);
+}
+
+.arquivos input {
+  min-height: 48px;
+}
+
+.escolhido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-sm);
+  padding-left: var(--space-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.escolhido button {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+
+.opcoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.opcoes button {
+  width: 100%;
+  min-height: var(--touch-target);
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--link);
+  overflow-wrap: anywhere;
+}
+
+.ativo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+}

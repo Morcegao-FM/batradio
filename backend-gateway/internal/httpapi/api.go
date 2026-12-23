@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Morcegao-FM/batradio/backend-gateway/internal/arquivos"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/auth"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/catalogo"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/config"
@@ -43,6 +44,11 @@ type Server struct {
 	// escrita serializa tudo o que muda a fila. O Node só apaga por POSIÇÃO: uma
 	// inserção do painel no meio de uma troca faria apagar a música errada.
 	escrita sync.Mutex
+
+	// volume de músicas; nil deixa a tela de arquivos desligada.
+	volume    *arquivos.Volume
+	reindexMu sync.Mutex
+	reindex   *time.Timer
 
 	qmu         sync.RWMutex
 	queue       []model.Song
@@ -97,6 +103,15 @@ func (s *Server) Routes(o *auth.OAuth) chi.Router {
 		api.Post("/library/refresh", s.handleLibraryRefresh)
 		api.Get("/server/info", s.handleServerInfo)
 		api.Put("/musicas", s.handleEditarMusica)
+
+		api.Get("/arquivos", s.comVolume(s.handleListarArquivos))
+		api.Post("/arquivos", s.comVolume(s.handleEnviarArquivo))
+		api.Get("/arquivos/baixar", s.comVolume(s.handleBaixarArquivo))
+
+		api.Get("/programas", s.handleListarProgramas)
+		api.Post("/programas", s.handleSalvarPrograma)
+		api.Put("/programas/{id}", s.handleSalvarPrograma)
+		api.Post("/programas/detectar", s.handleDetectarProgramas)
 
 		api.Get("/playlist", s.handleGetPlaylist)
 		api.Get("/playlist/current", s.handlePlaylistCurrent)

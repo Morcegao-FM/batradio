@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/Morcegao-FM/batradio/backend-gateway/internal/arquivos"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/auth"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/catalogo"
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/config"
@@ -71,6 +72,13 @@ func main() {
 
 	nodeClient := node.New(cfg.NodeBackendURL, cfg.NodeAPIKey)
 	server := httpapi.NewServer(cfg, nodeClient, cat)
+	if cfg.MusicasDir != "" {
+		volume, err := arquivos.Abrir(cfg.MusicasDir)
+		if err != nil {
+			log.Fatalf("volume de músicas: %v", err)
+		}
+		server.UsarVolume(volume)
+	}
 	oauth := auth.NewOAuth(cfg)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

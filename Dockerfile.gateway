@@ -21,7 +21,10 @@ COPY --from=frontend /app/backend-gateway/web/dist ./web/dist
 RUN CGO_ENABLED=0 go build -ldflags='-s -w' -o /batradio-gateway .
 
 # --- Estágio 3: imagem final ---
-FROM gcr.io/distroless/static-debian12
+# Alpine, e não distroless, por causa do ffmpeg: a gravação do navegador chega em
+# WebM/M4A e vira MP3 aqui.
+FROM alpine:3.23
+RUN apk upgrade --no-cache && apk add --no-cache ffmpeg ca-certificates
 COPY --from=backend /batradio-gateway /batradio-gateway
 EXPOSE 8080
 ENTRYPOINT ["/batradio-gateway"]

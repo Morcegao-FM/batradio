@@ -10,6 +10,7 @@ const TIPOS = [
   { valor: 'vinheta', rotulo: 'Vinheta' },
   { valor: 'campanha', rotulo: 'Campanha' },
   { valor: 'abertura', rotulo: 'Abertura' },
+  { valor: 'fechamento', rotulo: 'Fechamento' },
   { valor: 'bg', rotulo: 'BG' },
 ]
 

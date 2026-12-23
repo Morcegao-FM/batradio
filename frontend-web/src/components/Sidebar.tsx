@@ -9,6 +9,8 @@ const CHAVE_COLAPSO = 'batradio:menu-colapsado'
 const NAV = [
   { to: '/', label: 'Tocando Agora', icon: '▶' },
   { to: '/playlists', label: 'Playlist e Arquivos', icon: '≡' },
+  { to: '/arquivos', label: 'Arquivos e Gravador', icon: '●' },
+  { to: '/programas', label: 'Programas', icon: '★' },
   { to: '/config', label: 'Configurações', icon: '⚙' },
 ]
 

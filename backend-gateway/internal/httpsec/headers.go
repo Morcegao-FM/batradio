@@ -13,7 +13,8 @@ import (
 // pode ser fechada: nada de script externo. As exceções são a capa (https:,
 // porque vem do iTunes ou do /uploads do site) e o stream do Icecast.
 func Headers(streamURL string, hsts bool) func(http.Handler) http.Handler {
-	mediaSrc := "'self'"
+	// blob: é a prévia da gravação, antes de salvar.
+	mediaSrc := "'self' blob:"
 	if u := strings.TrimSpace(streamURL); u != "" {
 		mediaSrc += " " + u
 	}
