@@ -34,6 +34,10 @@ type Config struct {
 
 	// Pastas de música liberadas para troca além das conhecidas pelo código.
 	PastasMusica []string
+
+	// Pasta do volume de músicas (a mesma que o MPD lê). Vazia desliga a tela
+	// de arquivos.
+	MusicasDir string
 }
 
 func Load(getenv func(string) string) (*Config, error) {
@@ -46,6 +50,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		OAuthRedirectURL:   getenv("OAUTH_REDIRECT_URL"),
 		SessionSecret:      []byte(getenv("SESSION_SECRET")),
 		StreamURL:          getenv("STREAM_URL"),
+		MusicasDir:         getenv("MUSICAS_DIR"),
 		CatalogoURL:        strings.TrimRight(getenv("CATALOGO_URL"), "/"),
 		CatalogoChave:      getenv("CATALOGO_CHAVE"),
 		ServicoPort:        getenv("SERVICO_PORT"),

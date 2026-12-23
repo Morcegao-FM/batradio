@@ -33,7 +33,7 @@ func TestNenhumaRotaNovaSemSessao(t *testing.T) {
 			return nil
 		}
 
-		caminho := strings.ReplaceAll(rota, "{name}", "qualquer")
+		caminho := strings.NewReplacer("{name}", "qualquer", "{id}", "1").Replace(rota)
 		if strings.Contains(caminho, "{") {
 			t.Errorf("%s: parâmetro de rota não previsto no teste (%s)", chave, caminho)
 			return nil

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import Arquivos from './pages/Arquivos'
 import Login from './pages/Login'
 import NowPlaying from './pages/NowPlaying'
 import Playlists from './pages/Playlists'
+import Programas from './pages/Programas'
 import Settings from './pages/Settings'
 import { useAuth } from './hooks/useAuth'
 
@@ -35,6 +37,22 @@ export default function App() {
           element={
             <RequireAuth>
               <Playlists />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/arquivos"
+          element={
+            <RequireAuth>
+              <Arquivos />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/programas"
+          element={
+            <RequireAuth>
+              <Programas />
             </RequireAuth>
           }
         />
