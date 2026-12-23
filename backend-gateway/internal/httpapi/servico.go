@@ -24,6 +24,9 @@ func (s *Server) RotasServico() http.Handler {
 	r.Route("/servico", func(sv chi.Router) {
 		sv.Use(exigirChave(s.cfg.ServicoChave))
 		sv.Get("/trocas/grade", s.handleGradeDeTrocas)
+		sv.Get("/trocas/acervo", s.handleAcervoDeTrocas)
+		sv.Post("/trocas", s.handleTrocar)
+		sv.Post("/trocas/conferir", s.handleConferirTroca)
 	})
 	return r
 }

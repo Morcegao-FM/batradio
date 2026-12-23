@@ -97,6 +97,18 @@ trocável. Programa vai de `... - ABERTURA.mp3` a `... - FECHA.mp3`, pareado por
 posição. Mudou regra ou nome de pasta? Rode contra playlists reais, que não vão
 para o git: `go run ./hack/conferir-playlist arquivo.m3u`.
 
+A troca (`internal/httpapi/trocas.go`, só na 8081) é a única escrita sem sessão
+Google: `POST /servico/trocas` confere tudo de novo, insere a nova logo depois da
+antiga, relê a fila e só então apaga a antiga. Quem trocou é registrado pelo
+site. Resultado incerto vira `em_conferencia` e se resolve em
+`POST /servico/trocas/conferir`, que pode ser repetido à vontade.
+
+- Toda escrita na fila passa pelo mutex `escrita`: o Node só apaga por posição, e
+  duas escritas juntas apagariam a música errada. Ele não protege contra o cliente
+  Windows, por isso a releitura antes de apagar.
+- O Node devolve o caminho da fila com `file: ` ou um espaço na frente. Quem lê a
+  fila fora de `internal/node` nunca deve ver isso (`semRestoDoNode`).
+
 ## Confusão que já custou tempo
 
 `batbelt` e o node do BatRadio são **serviços diferentes** no mesmo host:

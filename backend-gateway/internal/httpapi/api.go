@@ -40,6 +40,10 @@ type Server struct {
 	now     func() time.Time
 	randInt func(n int) int
 
+	// escrita serializa tudo o que muda a fila. O Node só apaga por POSIÇÃO: uma
+	// inserção do painel no meio de uma troca faria apagar a música errada.
+	escrita sync.Mutex
+
 	qmu         sync.RWMutex
 	queue       []model.Song
 	queueLoaded bool

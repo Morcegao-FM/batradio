@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	"github.com/Morcegao-FM/batradio/backend-gateway/internal/model"
 )
@@ -138,6 +139,7 @@ func parseStatus(raw []byte) (model.Status, error) {
 		}
 		if s, err := model.ParseSong(pair.raw); err == nil {
 			song := s
+			song.File = semRestoDoNode(song.File)
 			*pair.dest = &song
 		}
 	}
@@ -164,12 +166,30 @@ func (c *Client) songsRequest(ctx context.Context, method, path string, headers 
 	return songs, nil
 }
 
+// filaRequest é songsRequest para as rotas que devolvem a fila.
+func (c *Client) filaRequest(ctx context.Context, method, path string, headers map[string]string) ([]model.Song, error) {
+	songs, err := c.songsRequest(ctx, method, path, headers)
+	for i := range songs {
+		songs[i].File = semRestoDoNode(songs[i].File)
+	}
+	return songs, err
+}
+
+// semRestoDoNode devolve o caminho como está no acervo. O Node corta a fila em
+// "\nfile:" e cola "file: " de volta, então o primeiro item chega como
+// "file: 02- 70/x.mp3" e os outros como " 02- 70/x.mp3". Com esse resto, nenhuma
+// pasta era reconhecida e o catálogo do site não achava a capa. O /list não passa
+// por aqui: lá o caminho já vem certo.
+func semRestoDoNode(arquivo string) string {
+	return strings.TrimPrefix(strings.TrimPrefix(arquivo, "file:"), " ")
+}
+
 func (c *Client) GetStatus(ctx context.Context) (model.Status, error) {
 	return c.statusRequest(ctx, http.MethodGet, "/status", nil)
 }
 
 func (c *Client) GetPlaylist(ctx context.Context, update bool) ([]model.Song, error) {
-	return c.songsRequest(ctx, http.MethodPost, "/playlist", map[string]string{"update": strconv.FormatBool(update)})
+	return c.filaRequest(ctx, http.MethodPost, "/playlist", map[string]string{"update": strconv.FormatBool(update)})
 }
 
 func (c *Client) GetFiles(ctx context.Context, update bool) ([]model.Song, error) {
@@ -223,10 +243,28 @@ func (c *Client) Add(ctx context.Context, files []string, pos int) ([]model.Song
 	if err != nil {
 		return nil, err
 	}
-	return c.songsRequest(ctx, http.MethodPost, "/addtoplaylist", map[string]string{
-		"files":    string(filesJSON),
+	return c.filaRequest(ctx, http.MethodPost, "/addtoplaylist", map[string]string{
+		"files":    soASCII(filesJSON),
 		"position": strconv.Itoa(pos),
 	})
+}
+
+// soASCII troca o que não é ASCII por \uXXXX. O Node lê header como latin1: um
+// "ã" em UTF-8 chegaria corrompido e o MPD não acharia o arquivo.
+func soASCII(j []byte) string {
+	var b strings.Builder
+	for _, r := range string(j) {
+		switch {
+		case r < 0x80:
+			b.WriteRune(r)
+		case r > 0xFFFF:
+			alto, baixo := utf16.EncodeRune(r)
+			fmt.Fprintf(&b, `\u%04x\u%04x`, alto, baixo)
+		default:
+			fmt.Fprintf(&b, `\u%04x`, r)
+		}
+	}
+	return b.String()
 }
 
 // Delete remove faixas pelas POSIÇÕES na fila (o Node repassa como argumento do
@@ -240,18 +278,18 @@ func (c *Client) Delete(ctx context.Context, positions []int) ([]model.Song, err
 	if err != nil {
 		return nil, err
 	}
-	return c.songsRequest(ctx, http.MethodPost, "/delete", map[string]string{"files": string(filesJSON)})
+	return c.filaRequest(ctx, http.MethodPost, "/delete", map[string]string{"files": string(filesJSON)})
 }
 
 func (c *Client) Move(ctx context.Context, from, to int) ([]model.Song, error) {
-	return c.songsRequest(ctx, http.MethodPost, "/move", map[string]string{
+	return c.filaRequest(ctx, http.MethodPost, "/move", map[string]string{
 		"from-pos": strconv.Itoa(from),
 		"to-pos":   strconv.Itoa(to),
 	})
 }
 
 func (c *Client) LoadPlaylist(ctx context.Context, name string) ([]model.Song, error) {
-	return c.songsRequest(ctx, http.MethodPost, "/loadplaylist", map[string]string{"name": name})
+	return c.filaRequest(ctx, http.MethodPost, "/loadplaylist", map[string]string{"name": name})
 }
 
 func (c *Client) SavePlaylist(ctx context.Context, name string) error {

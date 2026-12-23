@@ -94,6 +94,14 @@ func (i *Index) Search(q string, offset, limit int) ([]model.Song, int) {
 	return items, total
 }
 
+// Todas devolve o acervo inteiro. A fatia é compartilhada: só para leitura. Set
+// troca a fatia em vez de alterá-la, então ela não muda durante o uso.
+func (i *Index) Todas() []model.Song {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	return i.songs
+}
+
 func (i *Index) Stats() (int, time.Time) {
 	i.mu.RLock()
 	defer i.mu.RUnlock()

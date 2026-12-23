@@ -273,3 +273,47 @@ func TestConnectionRefusedIsNodeUnavailable(t *testing.T) {
 		t.Fatalf("expected ErrNodeUnavailable, got %v", err)
 	}
 }
+
+// Formato visto em produção: o primeiro item vem com "file: " e os outros com um
+// espaço. Sem limpar, nenhuma pasta era reconhecida e nada podia ser trocado.
+func TestFilaVemComOCaminhoDoAcervo(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/playlist", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`[{"file":"file: 02- 70/A.mp3","Id":"1"},{"file":" 02- 70/B.mp3","Id":"2"},{"file":"02- 70/C.mp3","Id":"3"}]`))
+	})
+	mux.HandleFunc("/status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"state":"play","currentSong":{"file":" 02- 70/B.mp3","Id":"2"}}`))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	c := New(srv.URL, testKey)
+
+	fila, err := c.GetPlaylist(context.Background(), false)
+	if err != nil || fila[0].File != "02- 70/A.mp3" || fila[1].File != "02- 70/B.mp3" || fila[2].File != "02- 70/C.mp3" {
+		t.Errorf("fila = %+v, %v", fila, err)
+	}
+	st, err := c.GetStatus(context.Background())
+	if err != nil || st.Current == nil || st.Current.File != "02- 70/B.mp3" {
+		t.Errorf("status = %+v, %v", st, err)
+	}
+}
+
+// O Node lê header como latin1: acento precisa ir escapado, e voltar igual no JSON.
+func TestAddMandaAcentoEscapado(t *testing.T) {
+	f, srv := newFakeNode(t)
+	defer srv.Close()
+	nome := `Legião "ao vivo" 🎸.mp3`
+	if _, err := New(srv.URL, testKey).Add(context.Background(), []string{nome}, 1); err != nil {
+		t.Fatal(err)
+	}
+	h := f.requests[len(f.requests)-1].Headers.Get("files")
+	for _, r := range h {
+		if r > 127 {
+			t.Fatalf("header com caractere fora do ASCII: %q", h)
+		}
+	}
+	var volta []string
+	if err := json.Unmarshal([]byte(h), &volta); err != nil || len(volta) != 1 || volta[0] != nome {
+		t.Errorf("voltou %q, %v", volta, err)
+	}
+}
